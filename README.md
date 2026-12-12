@@ -4,7 +4,9 @@
 
 Give it a topic. A Planner splits it into sub-questions, **you approve the plan**, parallel Researchers search your documents and the web, a Writer drafts a cited report, and a Critic reviews it until it passes (or hits a revision limit).
 
-**Live demo:** `https://researchcrew-pavankumarchoudari.streamlit.app/`
+[![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://researchcrew-pavankumarchoudari.streamlit.app/)
+
+**Live demo:** [researchcrew-pavankumarchoudari.streamlit.app](https://researchcrew-pavankumarchoudari.streamlit.app/)
 
 ---
 
