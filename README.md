@@ -52,6 +52,8 @@ flowchart TD
    - The Critic runs rule-based checks for citations that match no source and for missing citations. These **override** an LLM approval.
    - A revision limit (`MAX_REVISIONS`) prevents endless writer–critic loops.
    - A failed web search returns `[]` instead of crashing the run.
+   - **Citation normalisation:** models sometimes type citations with look-alike characters (e.g. `[Q1‑S1]` with a non-breaking hyphen) or as lists (`[Q1-S1, Q2-S3]`). All citations are normalised to `[Q1-S1]` before checks, so real citations are never mistaken for missing ones.
+   - **Approval threshold:** LLM critics tend to nitpick forever. A critic score ≥ `APPROVE_SCORE` (default 8) with no rule violations counts as approved; rule violations always block approval.
    - **Reliable structured output:** if the model ignores the JSON format (for example Groq's *"model did not call a tool"* error), the call is retried and then tried with other methods (`json_schema` → `function_calling` → `json_mode`). If the Critic still fails, the report is judged by the rule checks alone instead of crashing.
 5. **RAG details:** paragraph-aware chunking with overlap, local MiniLM embeddings (free), a Chroma vector store with cosine similarity, and a **relevance threshold** that drops weak matches before they reach the LLM. Re-ingesting is safe because chunk IDs are content hashes.
 6. **Structured outputs:** agents return Pydantic schemas, not free text, so the code can rely on the fields.
@@ -77,7 +79,7 @@ researchcrew/
 │   ├── agents/                 # planner.py, researcher.py, writer.py, critic.py
 │   └── tools/                  # retriever.py (Chroma RAG), web_search.py
 ├── data/docs/                  # Sample documents (agents, RAG, evaluation)
-├── tests/                      # 23 offline tests with a fake LLM
+├── tests/                      # 31 offline tests with a fake LLM
 └── reports/                    # Generated reports + run traces (JSON)
 ```
 
@@ -137,13 +139,14 @@ pytest
 | `LLM_MODEL` | provider default | e.g. `openai/gpt-oss-120b` on Groq |
 | `MAX_SUB_QUESTIONS` | 4 | Planner cap |
 | `MAX_REVISIONS` | 2 | Writer rewrites allowed after the first draft |
+| `APPROVE_SCORE` | 8 | Critic score that counts as approved (if no rule violations) |
 | `DOCS_PER_QUESTION` / `WEB_RESULTS_PER_QUESTION` | 4 / 3 | Retrieval depth |
 | `MIN_DOC_RELEVANCE` | 0.25 | Drop document chunks below this cosine similarity |
 | `USE_WEB_SEARCH` | true | Turn web search on or off |
 
 ## Testing
 
-23 tests run offline with a fake LLM and a hashing embedder:
+31 tests run offline with a fake LLM and a hashing embedder:
 - the graph pauses for approval and does **no research before approval**
 - a rejected plan goes back to the Planner with your feedback; edited plans are respected
 - one researcher per sub-question; documents and web results are combined
