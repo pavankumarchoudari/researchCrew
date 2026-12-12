@@ -149,18 +149,4 @@ pytest
 - chunking, idempotent ingestion, relevance filtering
 - a full Streamlit flow (plan → review → report) using Streamlit's `AppTest`
 
-## Known limitations and next steps
 
-- No reranker yet (a cross-encoder would improve retrieval).
-- The web search snippet is used, not the full page.
-- Memory is per run; no long-term memory across sessions.
-- **Next:** a test set + LLM-as-judge scores in the evaluation project (AgentBench-Lite), Langfuse tracing, and comparing single-agent vs multi-agent quality and cost.
-
-## Interview questions this project prepares you for
-
-- Single agent vs multi-agent: when is each better, and what does multi-agent cost?
-- How does LangGraph's state, reducers, `Send`, `interrupt` and checkpointing work?
-- How did you reduce hallucinations? (grounding prompt, source filtering, rule checks, critic)
-- How do you stop an agent from looping forever?
-- How would you evaluate this system? What would you measure?
-- How would you scale it for 1,000 users? (async, queue, persistent checkpointer like Postgres, caching, rate limits)
