@@ -52,6 +52,7 @@ flowchart TD
    - The Critic runs rule-based checks for citations that match no source and for missing citations. These **override** an LLM approval.
    - A revision limit (`MAX_REVISIONS`) prevents endless writer–critic loops.
    - A failed web search returns `[]` instead of crashing the run.
+   - **Reliable structured output:** if the model ignores the JSON format (for example Groq's *"model did not call a tool"* error), the call is retried and then tried with other methods (`json_schema` → `function_calling` → `json_mode`). If the Critic still fails, the report is judged by the rule checks alone instead of crashing.
 5. **RAG details:** paragraph-aware chunking with overlap, local MiniLM embeddings (free), a Chroma vector store with cosine similarity, and a **relevance threshold** that drops weak matches before they reach the LLM. Re-ingesting is safe because chunk IDs are content hashes.
 6. **Structured outputs:** agents return Pydantic schemas, not free text, so the code can rely on the fields.
 7. **Observability:** every node records its time and number of LLM calls (`trace`). These logs are saved next to each report as JSON and will feed the evaluation project.
@@ -76,7 +77,7 @@ researchcrew/
 │   ├── agents/                 # planner.py, researcher.py, writer.py, critic.py
 │   └── tools/                  # retriever.py (Chroma RAG), web_search.py
 ├── data/docs/                  # Sample documents (agents, RAG, evaluation)
-├── tests/                      # 17 offline tests with a fake LLM
+├── tests/                      # 23 offline tests with a fake LLM
 └── reports/                    # Generated reports + run traces (JSON)
 ```
 
@@ -142,7 +143,7 @@ pytest
 
 ## Testing
 
-17 tests run offline with a fake LLM and a hashing embedder:
+23 tests run offline with a fake LLM and a hashing embedder:
 - the graph pauses for approval and does **no research before approval**
 - a rejected plan goes back to the Planner with your feedback; edited plans are respected
 - one researcher per sub-question; documents and web results are combined
