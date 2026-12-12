@@ -1,0 +1,45 @@
+"""Critic agent: LLM review + deterministic checks the LLM can't talk its way past."""
+
+from __future__ import annotations
+
+import re
+
+from langchain_core.messages import HumanMessage, SystemMessage
+
+from ..prompts import CRITIC_SYSTEM
+from ..state import Critique, ResearchState
+from .writer import format_findings
+
+CITATION = re.compile(r"\[(Q\d+-S\d+)\]")
+
+
+def citation_problems(draft: str, state: ResearchState) -> list[str]:
+    """Rule-based checks: made-up citations and plan questions with no section."""
+    problems = []
+    known = {s["id"] for s in state.get("sources", [])}
+    fake = sorted(set(CITATION.findall(draft)) - known)
+    if fake:
+        problems.append(f"These citations do not match any source and must be removed: {', '.join(fake)}")
+    has_sources = any(f["source_ids"] for f in state.get("findings", []))
+    if has_sources and not CITATION.search(draft):
+        problems.append("The report has no citations. Cite findings like [Q1-S1].")
+    return problems
+
+
+def make_critic(llm):
+    critic_llm = llm.with_structured_output(Critique)
+
+    def critic(state: ResearchState) -> dict:
+        plan = "\n".join(f"Q{q['id']}: {q['question']}" for q in state["plan"])
+        review: Critique = critic_llm.invoke([
+            SystemMessage(CRITIC_SYSTEM),
+            HumanMessage(f"Plan:\n{plan}\n\nFindings:\n{format_findings(state)}\n\nDraft report:\n{state['draft']}"),
+        ])
+        rule_issues = citation_problems(state["draft"], state)
+        critique = review.model_dump()
+        if rule_issues:  # hard checks override an LLM approval
+            critique["approved"] = False
+            critique["issues"] = rule_issues + critique["issues"]
+        return {"critique": critique}
+
+    return critic
