@@ -8,6 +8,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 
 from ..prompts import CRITIC_SYSTEM
 from ..state import Critique, ResearchState
+from ..structured import StructuredOutputError, structured
 from .writer import format_findings
 
 CITATION = re.compile(r"\[(Q\d+-S\d+)\]")
@@ -27,16 +28,21 @@ def citation_problems(draft: str, state: ResearchState) -> list[str]:
 
 
 def make_critic(llm):
-    critic_llm = llm.with_structured_output(Critique)
+    critic_llm = structured(llm, Critique)
 
     def critic(state: ResearchState) -> dict:
         plan = "\n".join(f"Q{q['id']}: {q['question']}" for q in state["plan"])
-        review: Critique = critic_llm.invoke([
-            SystemMessage(CRITIC_SYSTEM),
-            HumanMessage(f"Plan:\n{plan}\n\nFindings:\n{format_findings(state)}\n\nDraft report:\n{state['draft']}"),
-        ])
         rule_issues = citation_problems(state["draft"], state)
-        critique = review.model_dump()
+        try:
+            review: Critique = critic_llm.invoke([
+                SystemMessage(CRITIC_SYSTEM),
+                HumanMessage(f"Plan:\n{plan}\n\nFindings:\n{format_findings(state)}\n\nDraft report:\n{state['draft']}"),
+            ])
+            critique = review.model_dump()
+        except StructuredOutputError:
+            # Fallback: if the LLM review fails, judge by the rule-based checks alone.
+            critique = {"approved": not rule_issues, "score": 6 if not rule_issues else 4,
+                        "issues": ["LLM review unavailable; checked citations with rules only."]}
         if rule_issues:  # hard checks override an LLM approval
             critique["approved"] = False
             critique["issues"] = rule_issues + critique["issues"]

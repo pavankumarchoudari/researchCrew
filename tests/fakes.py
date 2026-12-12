@@ -29,7 +29,7 @@ class FakeLLM:
         }
         self.handlers.update(handlers or {})
 
-    def with_structured_output(self, schema):
+    def with_structured_output(self, schema, **kwargs):
         return _Structured(self, schema)
 
     def invoke(self, messages):

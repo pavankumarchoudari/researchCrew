@@ -8,10 +8,11 @@ from langchain_core.messages import HumanMessage, SystemMessage
 
 from ..prompts import RESEARCHER_SYSTEM
 from ..state import FindingDraft, ResearcherInput
+from ..structured import StructuredOutputError, structured
 
 
 def make_researcher(llm, retriever, web_search, docs_k: int, web_k: int, use_web: bool):
-    researcher_llm = llm.with_structured_output(FindingDraft)
+    researcher_llm = structured(llm, FindingDraft)
 
     def researcher(inp: ResearcherInput) -> dict:
         q = inp["sub_question"]
@@ -33,10 +34,15 @@ def make_researcher(llm, retriever, web_search, docs_k: int, web_k: int, use_web
             return {"findings": [finding], "sources": [], "_llm_calls": 0}
 
         context = "\n\n".join(f"[{s['id']}] {s['title']} ({s['location']})\n{s['snippet']}" for s in sources)
-        draft: FindingDraft = researcher_llm.invoke([
-            SystemMessage(RESEARCHER_SYSTEM),
-            HumanMessage(f"Sub-question [Q{qid}]: {question}\n\nSources:\n{context}"),
-        ])
+        try:
+            draft: FindingDraft = researcher_llm.invoke([
+                SystemMessage(RESEARCHER_SYSTEM),
+                HumanMessage(f"Sub-question [Q{qid}]: {question}\n\nSources:\n{context}"),
+            ])
+        except StructuredOutputError:  # one failed researcher must not sink the whole report
+            finding = {"question_id": qid, "question": question, "source_ids": [], "confidence": "low",
+                       "summary": "The model could not summarise the sources for this question."}
+            return {"findings": [finding], "sources": [], "_llm_calls": 1}
 
         # guardrail: keep only citations to sources this researcher was actually given
         valid = {s["id"] for s in sources}

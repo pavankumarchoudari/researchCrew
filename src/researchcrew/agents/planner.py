@@ -5,11 +5,12 @@ from __future__ import annotations
 from langchain_core.messages import HumanMessage, SystemMessage
 
 from ..prompts import PLANNER_SYSTEM
+from ..structured import structured
 from ..state import ResearchPlan, ResearchState
 
 
 def make_planner(llm, max_sub_questions: int):
-    planner_llm = llm.with_structured_output(ResearchPlan)
+    planner_llm = structured(llm, ResearchPlan)
 
     def planner(state: ResearchState) -> dict:
         request = f"Topic: {state['topic']}"
