@@ -67,14 +67,32 @@ def make_human_review(auto_approve: bool):
     return human_review
 
 
+def _source_order(s: dict) -> tuple[int, int]:
+    q, n = s["id"][1:].split("-S")
+    return int(q), int(n)
+
+
+def source_lines(sources: list[dict]) -> list[str]:
+    """One line per distinct passage; researchers often retrieve the same chunk under different IDs."""
+    groups: dict[tuple[str, str], list[str]] = {}
+    for s in sources:
+        groups.setdefault((s["title"], s["location"]), []).append(s["id"])
+    lines = []
+    for (title, location), ids in groups.items():
+        label = "".join(f"[{i}]" for i in ids)
+        if location.startswith("http"):
+            lines.append(f"- **{label}** [{title}]({location})")
+        else:
+            lines.append(f"- **{label}** {title} — `{location}`")
+    return lines
+
+
 def finalize(state: ResearchState) -> dict:
     report = state["draft"]
     cited = set(find_citations(report))
-    sources = sorted((s for s in state.get("sources", []) if s["id"] in cited),
-                     key=lambda s: (int(s["id"][1:].split("-S")[0]), int(s["id"].split("-S")[1])))
+    sources = sorted((s for s in state.get("sources", []) if s["id"] in cited), key=_source_order)
     if sources:
-        lines = [f"- **[{s['id']}]** {s['title']} — {s['location']}" for s in sources]
-        report += "\n\n## Sources\n" + "\n".join(lines)
+        report += "\n\n## Sources\n" + "\n".join(source_lines(sources))
 
     critique = state.get("critique") or {}
     if not critique.get("approved"):

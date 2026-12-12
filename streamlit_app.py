@@ -179,6 +179,12 @@ elif ss.stage == "done":
     res = ss.result
     tab_report, tab_findings, tab_trace = st.tabs(["📄 Report", "🔎 Findings", "⏱️ Trace"])
     with tab_report:
+        kinds = [s["kind"] for s in res.get("sources", [])]
+        n_web, n_doc = kinds.count("web"), kinds.count("doc")
+        st.caption(f"Sources used: {n_doc} from documents, {n_web} from the web")
+        if n_web == 0 and settings.use_web_search:
+            st.info("No web results were used. DuckDuckGo may be rate-limiting this server; "
+                    "add a free TAVILY_API_KEY in Secrets for reliable web search.")
         st.markdown(res["final_report"])
         st.download_button("Download Markdown", res["final_report"], file_name=f"{slugify(res['topic'])}.md")
     with tab_findings:

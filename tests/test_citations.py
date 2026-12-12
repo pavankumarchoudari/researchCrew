@@ -77,3 +77,17 @@ def test_high_score_does_not_override_fake_citations():
     graph = build_graph(llm, FakeRetriever(), settings=s, auto_approve=True)
     result = graph.invoke({"topic": "RAG"}, {"configurable": {"thread_id": "f"}})
     assert result["critique"]["approved"] is False
+
+
+def test_sources_list_groups_duplicates_and_links_urls():
+    from researchcrew.graph import source_lines
+
+    sources = [
+        {"id": "Q1-S1", "title": "rag_fundamentals (part 1)", "location": "rag_fundamentals.md"},
+        {"id": "Q2-S1", "title": "rag_fundamentals (part 1)", "location": "rag_fundamentals.md"},
+        {"id": "Q2-S2", "title": "RAG guide", "location": "https://example.com/rag"},
+    ]
+    lines = source_lines(sources)
+    assert len(lines) == 2
+    assert lines[0].startswith("- **[Q1-S1][Q2-S1]** rag_fundamentals (part 1)")
+    assert lines[1] == "- **[Q2-S2]** [RAG guide](https://example.com/rag)"

@@ -79,7 +79,7 @@ researchcrew/
 │   ├── agents/                 # planner.py, researcher.py, writer.py, critic.py
 │   └── tools/                  # retriever.py (Chroma RAG), web_search.py
 ├── data/docs/                  # Sample documents (agents, RAG, evaluation)
-├── tests/                      # 31 offline tests with a fake LLM
+├── tests/                      # 33 offline tests with a fake LLM
 └── reports/                    # Generated reports + run traces (JSON)
 ```
 
@@ -146,7 +146,7 @@ pytest
 
 ## Testing
 
-31 tests run offline with a fake LLM and a hashing embedder:
+33 tests run offline with a fake LLM and a hashing embedder:
 - the graph pauses for approval and does **no research before approval**
 - a rejected plan goes back to the Planner with your feedback; edited plans are respected
 - one researcher per sub-question; documents and web results are combined

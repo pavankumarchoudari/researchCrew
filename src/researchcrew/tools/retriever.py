@@ -91,7 +91,8 @@ class ChromaRetriever:
                 ids=ids,
                 documents=chunks,
                 embeddings=self.embedder(chunks),
-                metadatas=[{"source": str(path), "title": path.stem, "chunk": i} for i in range(len(chunks))],
+                metadatas=[{"source": path.relative_to(folder).as_posix(), "title": path.stem, "chunk": i}
+                           for i in range(len(chunks))],
             )
             added += len(chunks)
             log.info("Ingested %s (%d chunks)", path, len(chunks))
@@ -108,7 +109,7 @@ class ChromaRetriever:
                 continue
             hits.append({
                 "title": f"{meta.get('title', 'document')} (part {meta.get('chunk', 0) + 1})",
-                "location": meta.get("source", ""),
+                "location": Path(meta.get("source", "")).name or "document",
                 "snippet": doc,
                 "relevance": round(relevance, 3),
             })

@@ -42,3 +42,14 @@ def test_min_relevance_filters_weak_matches(tmp_path):
 def test_empty_collection_returns_nothing(tmp_path):
     r = ChromaRetriever(tmp_path / "db", "empty", embedder=hash_embedder)
     assert r.search("anything", 3) == []
+
+
+def test_locations_are_file_names_not_temp_paths(tmp_path):
+    docs = tmp_path / "docs" / "sub"
+    docs.mkdir(parents=True)
+    (docs / "upi.md").write_text("UPI lets people send money instantly.")
+    r = ChromaRetriever(tmp_path / "db", "loc", embedder=hash_embedder)
+    r.ingest(tmp_path / "docs")
+    hit = r.search("send money", k=1)[0]
+    assert hit["location"] == "upi.md"
+    assert str(tmp_path) not in hit["location"]
