@@ -1,0 +1,13 @@
+[project]
+name = "researchcrew"
+version = "0.1.0"
+description = "Multi-agent research assistant with agentic RAG, human-in-the-loop and a critic loop (LangGraph)"
+requires-python = ">=3.10"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "."]
+testpaths = ["tests"]
+filterwarnings = ["ignore::DeprecationWarning"]
