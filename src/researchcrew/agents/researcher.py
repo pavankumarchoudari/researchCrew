@@ -6,6 +6,7 @@ import re
 
 from langchain_core.messages import HumanMessage, SystemMessage
 
+from ..citations import normalize_citations, normalize_id
 from ..prompts import RESEARCHER_SYSTEM
 from ..state import FindingDraft, ResearcherInput
 from ..structured import StructuredOutputError, structured
@@ -46,9 +47,10 @@ def make_researcher(llm, retriever, web_search, docs_k: int, web_k: int, use_web
 
         # guardrail: keep only citations to sources this researcher was actually given
         valid = {s["id"] for s in sources}
-        cited = set(draft.source_ids) | set(re.findall(r"\[(Q\d+-S\d+)\]", draft.summary))
+        text = normalize_citations(draft.summary)   # [Q1‑S1] (odd hyphen) -> [Q1-S1]
+        cited = {normalize_id(i) for i in draft.source_ids} | set(re.findall(r"\[(Q\d+-S\d+)\]", text))
         used = sorted(cited & valid, key=lambda x: int(x.split("-S")[1]))
-        summary = re.sub(r"\[(Q\d+-S\d+)\]", lambda m: m.group(0) if m.group(1) in valid else "", draft.summary)
+        summary = re.sub(r"\[(Q\d+-S\d+)\]", lambda m: m.group(0) if m.group(1) in valid else "", text)
 
         finding = {"question_id": qid, "question": question, "summary": summary.strip(),
                    "source_ids": used, "confidence": draft.confidence}

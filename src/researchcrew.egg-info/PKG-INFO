@@ -1,0 +1,5 @@
+Metadata-Version: 2.4
+Name: researchcrew
+Version: 0.1.0
+Summary: Multi-agent research assistant with agentic RAG, human-in-the-loop and a critic loop (LangGraph)
+Requires-Python: >=3.10

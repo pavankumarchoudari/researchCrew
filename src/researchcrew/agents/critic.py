@@ -2,21 +2,19 @@
 
 from __future__ import annotations
 
-import re
-
 from langchain_core.messages import HumanMessage, SystemMessage
 
+from ..citations import CITATION, normalize_citations
 from ..prompts import CRITIC_SYSTEM
 from ..state import Critique, ResearchState
 from ..structured import StructuredOutputError, structured
 from .writer import format_findings
 
-CITATION = re.compile(r"\[(Q\d+-S\d+)\]")
-
 
 def citation_problems(draft: str, state: ResearchState) -> list[str]:
     """Rule-based checks: made-up citations and plan questions with no section."""
     problems = []
+    draft = normalize_citations(draft)
     known = {s["id"] for s in state.get("sources", [])}
     fake = sorted(set(CITATION.findall(draft)) - known)
     if fake:
@@ -27,7 +25,7 @@ def citation_problems(draft: str, state: ResearchState) -> list[str]:
     return problems
 
 
-def make_critic(llm):
+def make_critic(llm, approve_score: int = 8):
     critic_llm = structured(llm, Critique)
 
     def critic(state: ResearchState) -> dict:
@@ -39,6 +37,9 @@ def make_critic(llm):
                 HumanMessage(f"Plan:\n{plan}\n\nFindings:\n{format_findings(state)}\n\nDraft report:\n{state['draft']}"),
             ])
             critique = review.model_dump()
+            # LLM critics nitpick forever; a high score with no rule violations is good enough.
+            if critique["score"] >= approve_score:
+                critique["approved"] = True
         except StructuredOutputError:
             # Fallback: if the LLM review fails, judge by the rule-based checks alone.
             critique = {"approved": not rule_issues, "score": 6 if not rule_issues else 4,

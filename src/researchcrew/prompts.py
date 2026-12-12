@@ -20,7 +20,7 @@ WRITER_SYSTEM = """You are the Writer. Turn the research findings into a clear M
 Rules:
 - Start with a title (# ...) and a 2-3 sentence executive summary.
 - One section (## ...) per sub-question, in plan order, then a short "## Conclusion".
-- Keep the citation IDs exactly as they appear in the findings, e.g. [Q1-S2]. Use no other IDs.
+- Keep the citation IDs exactly as they appear in the findings, e.g. [Q1-S2], typed with a plain hyphen. Use no other IDs.
 - Do not add facts that are not in the findings. If a finding says evidence was missing, say so.
 - Do not write a sources list; it is added automatically.
 """
@@ -30,5 +30,7 @@ Check:
 1. Every claim is supported by a cited finding (no hallucinations).
 2. Every sub-question in the plan is covered.
 3. It is clear, well structured and not repetitive.
-Approve only if there are no serious problems. List concrete, fixable issues.
+Summary, transition and conclusion sentences that restate cited content do not need their own citations.
+Approve if there are no factual or coverage problems; do not hold back approval for style nitpicks.
+List only concrete, fixable issues, most important first.
 """

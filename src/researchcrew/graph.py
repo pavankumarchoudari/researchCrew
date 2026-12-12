@@ -12,7 +12,8 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, Send, interrupt
 
-from .agents.critic import CITATION, make_critic
+from .agents.critic import make_critic
+from .citations import find_citations
 from .agents.planner import make_planner
 from .agents.researcher import make_researcher
 from .agents.writer import make_writer
@@ -68,7 +69,7 @@ def make_human_review(auto_approve: bool):
 
 def finalize(state: ResearchState) -> dict:
     report = state["draft"]
-    cited = set(CITATION.findall(report))
+    cited = set(find_citations(report))
     sources = sorted((s for s in state.get("sources", []) if s["id"] in cited),
                      key=lambda s: (int(s["id"][1:].split("-S")[0]), int(s["id"].split("-S")[1])))
     if sources:
@@ -99,7 +100,7 @@ def build_graph(llm, retriever=None, web_search=None, settings: Settings | None 
         llm, retriever, web_search, settings.docs_per_question,
         settings.web_results_per_question, settings.use_web_search)))
     g.add_node("writer", traced("writer", make_writer(llm)))
-    g.add_node("critic", traced("critic", make_critic(llm)))
+    g.add_node("critic", traced("critic", make_critic(llm, settings.approve_score)))
     g.add_node("finalize", traced("finalize", finalize, llm_calls=0))
 
     g.add_edge(START, "planner")

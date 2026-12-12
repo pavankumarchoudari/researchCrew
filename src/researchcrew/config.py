@@ -43,6 +43,7 @@ class Settings:
 
     max_sub_questions: int = field(default_factory=lambda: _int("MAX_SUB_QUESTIONS", 4))
     max_revisions: int = field(default_factory=lambda: _int("MAX_REVISIONS", 2))
+    approve_score: int = field(default_factory=lambda: _int("APPROVE_SCORE", 8))
     docs_per_question: int = field(default_factory=lambda: _int("DOCS_PER_QUESTION", 4))
     web_results_per_question: int = field(default_factory=lambda: _int("WEB_RESULTS_PER_QUESTION", 3))
     use_web_search: bool = field(default_factory=lambda: _bool("USE_WEB_SEARCH", True))

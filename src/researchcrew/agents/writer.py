@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from langchain_core.messages import HumanMessage, SystemMessage
 
+from ..citations import normalize_citations
 from ..prompts import WRITER_SYSTEM
 from ..state import ResearchState
 
@@ -25,6 +26,6 @@ def make_writer(llm):
             request += f"\n\nYour previous draft:\n{state['draft']}\n\nFix these issues from the reviewer:\n{issues}"
 
         reply = llm.invoke([SystemMessage(WRITER_SYSTEM), HumanMessage(request)])
-        return {"draft": str(reply.content).strip(), "revision": state.get("revision", 0) + 1}
+        return {"draft": normalize_citations(str(reply.content)).strip(), "revision": state.get("revision", 0) + 1}
 
     return writer
