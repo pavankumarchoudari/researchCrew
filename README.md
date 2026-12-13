@@ -41,7 +41,7 @@ flowchart TD
 | **Writer** | Turns findings into a Markdown report; rewrites using critic feedback | Markdown |
 | **Critic** | Checks grounding, coverage and clarity; code checks catch fake citations | `Critique` (structured) |
 
-## Key design decisions (what to explain in an interview)
+## Key design decisions
 
 1. **Why multiple agents?** Each agent has one job and one prompt, so it's easier to test and tune. The Critic catches the Writer's mistakes, like a code reviewer. The flow is a **fixed graph in code**, not agents freely chatting, so behaviour is predictable and debuggable.
 2. **Parallel fan-out.** The sub-questions are independent, so researchers run at the same time with LangGraph's `Send` API. The Writer waits until all of them finish. Their results merge through `Annotated[list, operator.add]` reducers.
